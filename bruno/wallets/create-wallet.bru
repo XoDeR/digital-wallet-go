@@ -1,0 +1,31 @@
+meta {
+  name: Create Wallet
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/wallets
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "currency": "USD"
+  }
+}
+
+script:post-response {
+  if (res.body.data) {
+    bru.setEnvVar("walletId", res.body.data.id);
+  }
+}

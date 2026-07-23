@@ -1,0 +1,43 @@
+app:
+  name: digital-wallet-go
+  environment: test
+  debug: true
+  version: 0.1.0
+
+server:
+  host: "0.0.0.0"
+  port: 8081
+  read_timeout: 15s
+  write_timeout: 30s
+  shutdown_timeout: 10s
+
+database:
+  host: localhost
+  port: 5433
+  user: wallet
+  password: wallet
+  database: digital_wallet_test
+  sslmode: disable
+  max_open_conns: 10
+  max_idle_conns: 5
+  conn_max_lifetime: 10m
+
+jwt:
+  secret: test-jwt-secret-min-32-characters-xx
+  access_token_duration: 15m
+  refresh_token_duration: 24h
+  issuer: digital-wallet-go-test
+
+logging:
+  level: warn
+  format: text
+
+webhook:
+  hmac_secret: test-webhook-hmac-secret
+
+worker:
+  reconciliation_cron: "0 2 * * *"
+
+admin:
+  email: admin@example.com
+  password: AdminPass123!

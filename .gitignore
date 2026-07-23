@@ -1,0 +1,11 @@
+bin/
+dist/
+*.exe
+*.test
+*.out
+coverage.html
+.idea/
+.vscode/
+*.swp
+.env
+.DS_Store
