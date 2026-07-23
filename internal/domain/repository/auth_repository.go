@@ -11,6 +11,7 @@ type UserRepository interface {
 	Create(ctx context.Context, user *entity.User) error
 	GetByID(ctx context.Context, id uuidv7.UUID) (*entity.User, error)
 	GetByEmail(ctx context.Context, email string) (*entity.User, error)
+	List(ctx context.Context, limit, offset int) ([]entity.User, int, error)
 }
 
 type RefreshTokenRepository interface {

@@ -8,14 +8,17 @@ import (
 )
 
 type Dependencies struct {
-	Health    *handler.HealthHandler
-	Auth      *handler.AuthHandler
-	Wallets   *handler.WalletHandler
-	Transfers *handler.TransferHandler
-	Webhooks  *handler.WebhookHandler
-	Fx        *handler.FxHandler
-	AuthMW    *middleware.AuthMiddleware
-	IdemMW    *middleware.IdempotencyMiddleware
+	Health     *handler.HealthHandler
+	Auth       *handler.AuthHandler
+	Wallets    *handler.WalletHandler
+	Transfers  *handler.TransferHandler
+	Webhooks   *handler.WebhookHandler
+	Fx         *handler.FxHandler
+	Admin      *handler.AdminHandler
+	Support    *handler.SupportHandler
+	Statements *handler.StatementHandler
+	AuthMW     *middleware.AuthMiddleware
+	IdemMW     *middleware.IdempotencyMiddleware
 }
 
 func NewEngine(deps Dependencies) *gin.Engine {
@@ -45,6 +48,7 @@ func NewEngine(deps Dependencies) *gin.Engine {
 			wallets.GET("", deps.Wallets.List)
 			wallets.GET("/:id", deps.Wallets.Get)
 			wallets.GET("/:id/transactions", deps.Wallets.ListTransactions)
+			wallets.GET("/:id/statement.pdf", deps.Statements.Download)
 		}
 
 		transfers := api.Group("/transfers")
@@ -60,11 +64,31 @@ func NewEngine(deps Dependencies) *gin.Engine {
 			fx.GET("/rates", deps.Fx.List)
 		}
 
+		support := api.Group("/support")
+		support.Use(deps.AuthMW.RequireAuth())
+		support.Use(deps.AuthMW.RequireRoles(entity.RoleSupport, entity.RoleAdmin))
+		{
+			support.GET("/users", deps.Support.ListUsers)
+			support.GET("/users/:id", deps.Support.GetUser)
+			support.GET("/users/:id/wallets", deps.Support.ListUserWallets)
+			support.GET("/wallets/:id", deps.Support.GetWallet)
+			support.GET("/wallets/:id/transactions", deps.Support.ListWalletTxns)
+			support.GET("/transactions/:id", deps.Support.GetTransaction)
+			support.GET("/webhooks/events", deps.Support.ListWebhooks)
+			support.GET("/suspicious-events", deps.Support.ListSuspicious)
+			support.GET("/reconciliation/runs", deps.Support.ListRecon)
+		}
+
 		admin := api.Group("/admin")
 		admin.Use(deps.AuthMW.RequireAuth())
 		admin.Use(deps.AuthMW.RequireRoles(entity.RoleAdmin))
 		{
 			admin.PUT("/fx/rates", deps.Fx.Upsert)
+			admin.POST("/refunds", deps.IdemMW.Require("refunds"), deps.Admin.Refund)
+			admin.POST("/wallets/:id/freeze", deps.Admin.Freeze)
+			admin.POST("/wallets/:id/unfreeze", deps.Admin.Unfreeze)
+			admin.GET("/reconciliation/runs", deps.Admin.ListRecon)
+			admin.POST("/reconciliation/runs", deps.Admin.RunRecon)
 		}
 	}
 

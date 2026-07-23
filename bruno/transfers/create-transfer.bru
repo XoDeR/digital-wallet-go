@@ -1,0 +1,29 @@
+meta {
+  name: Create Transfer
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/transfers
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+headers {
+  Content-Type: application/json
+  Idempotency-Key: {{$guid}}
+}
+
+body:json {
+  {
+    "from_wallet_id": "{{walletId}}",
+    "to_wallet_id": "{{walletId2}}",
+    "amount_minor": 100,
+    "description": "bruno transfer"
+  }
+}

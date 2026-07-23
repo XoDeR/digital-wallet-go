@@ -18,10 +18,11 @@ import (
 
 type TransferHandler struct {
 	transfers *usecase.TransferUseCase
+	limits    *usecase.RateLimitUseCase
 }
 
-func NewTransferHandler(transfers *usecase.TransferUseCase) *TransferHandler {
-	return &TransferHandler{transfers: transfers}
+func NewTransferHandler(transfers *usecase.TransferUseCase, limits *usecase.RateLimitUseCase) *TransferHandler {
+	return &TransferHandler{transfers: transfers, limits: limits}
 }
 
 func (h *TransferHandler) Create(c *gin.Context) {
@@ -34,6 +35,12 @@ func (h *TransferHandler) Create(c *gin.Context) {
 	if err != nil {
 		response.Error(c, http.StatusUnauthorized, "unauthorized", err)
 		return
+	}
+	if h.limits != nil {
+		if err := h.limits.CheckTransfer(c.Request.Context(), userID, req.AmountMinor); err != nil {
+			mapAdminError(c, err)
+			return
+		}
 	}
 	fromID, err := uuidv7.Parse(req.FromWalletID)
 	if err != nil {
@@ -56,13 +63,20 @@ func (h *TransferHandler) Create(c *gin.Context) {
 type WebhookHandler struct {
 	payments   *usecase.PaymentWebhookUseCase
 	hmacSecret string
+	limits     *usecase.RateLimitUseCase
 }
 
-func NewWebhookHandler(payments *usecase.PaymentWebhookUseCase, hmacSecret string) *WebhookHandler {
-	return &WebhookHandler{payments: payments, hmacSecret: hmacSecret}
+func NewWebhookHandler(payments *usecase.PaymentWebhookUseCase, hmacSecret string, limits *usecase.RateLimitUseCase) *WebhookHandler {
+	return &WebhookHandler{payments: payments, hmacSecret: hmacSecret, limits: limits}
 }
 
 func (h *WebhookHandler) Payments(c *gin.Context) {
+	if h.limits != nil {
+		if err := h.limits.CheckWebhookIP(c.Request.Context(), c.ClientIP()); err != nil {
+			response.Error(c, http.StatusTooManyRequests, "rate limited", err)
+			return
+		}
+	}
 	body, err := io.ReadAll(c.Request.Body)
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, "invalid body", err)

@@ -338,6 +338,53 @@ func (r *LedgerRepository) BalanceForAccount(ctx context.Context, accountID uuid
 	return balance, nil
 }
 
+func (r *LedgerRepository) BalanceForAccountBefore(ctx context.Context, accountID uuidv7.UUID, before time.Time) (int64, error) {
+	var balance int64
+	err := r.Get(ctx, &balance, `
+		SELECT COALESCE(SUM(
+			CASE WHEN direction = 'credit' THEN amount_minor
+			     WHEN direction = 'debit' THEN -amount_minor
+			     ELSE 0 END
+		), 0)
+		FROM ledger_entries WHERE account_id = $1 AND created_at < $2
+	`, accountID, before)
+	if err != nil {
+		return 0, fmt.Errorf("balance before: %w", err)
+	}
+	return balance, nil
+}
+
+func (r *LedgerRepository) ListEntriesForWalletInRange(ctx context.Context, walletID uuidv7.UUID, from, to time.Time) ([]entity.LedgerEntry, error) {
+	type entryRow struct {
+		ID            uuidv7.UUID `db:"id"`
+		TransactionID uuidv7.UUID `db:"transaction_id"`
+		AccountID     uuidv7.UUID `db:"account_id"`
+		Direction     string      `db:"direction"`
+		AmountMinor   int64       `db:"amount_minor"`
+		Currency      string      `db:"currency"`
+		CreatedAt     time.Time   `db:"created_at"`
+	}
+	var rows []entryRow
+	if err := r.Select(ctx, &rows, `
+		SELECT e.id, e.transaction_id, e.account_id, e.direction, e.amount_minor, e.currency, e.created_at
+		FROM ledger_entries e
+		JOIN ledger_accounts a ON a.id = e.account_id
+		WHERE a.wallet_id = $1 AND e.created_at >= $2 AND e.created_at < $3
+		ORDER BY e.created_at ASC
+	`, walletID, from, to); err != nil {
+		return nil, err
+	}
+	out := make([]entity.LedgerEntry, 0, len(rows))
+	for _, e := range rows {
+		out = append(out, entity.LedgerEntry{
+			ID: e.ID, TransactionID: e.TransactionID, AccountID: e.AccountID,
+			Direction: entity.Direction(e.Direction), AmountMinor: e.AmountMinor,
+			Currency: strings.TrimSpace(e.Currency), CreatedAt: e.CreatedAt,
+		})
+	}
+	return out, nil
+}
+
 func nullStr(s string) any {
 	if s == "" {
 		return nil

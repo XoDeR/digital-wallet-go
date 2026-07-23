@@ -85,3 +85,23 @@ func mapUser(row userRow) *entity.User {
 		UpdatedAt:    row.UpdatedAt,
 	}
 }
+
+func (r *UserRepository) List(ctx context.Context, limit, offset int) ([]entity.User, int, error) {
+	var total int
+	if err := r.Get(ctx, &total, `SELECT COUNT(*) FROM users`); err != nil {
+		return nil, 0, err
+	}
+	var rows []userRow
+	if err := r.Select(ctx, &rows, `
+		SELECT id, email, password_hash, role, status, created_at, updated_at
+		FROM users ORDER BY created_at DESC LIMIT $1 OFFSET $2
+	`, limit, offset); err != nil {
+		return nil, 0, err
+	}
+	out := make([]entity.User, 0, len(rows))
+	for _, row := range rows {
+		u := mapUser(row)
+		out = append(out, *u)
+	}
+	return out, total, nil
+}

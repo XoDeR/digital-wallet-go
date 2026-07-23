@@ -4,9 +4,7 @@ Backend-only fintech-style wallet service built with **Go**, **PostgreSQL**, and
 
 Every money movement is represented as matched **debit and credit** ledger entries. **Balances are derived from the ledger** — they are never manually edited on a balance column.
 
-> Ledger posting for deposits/transfers/refunds continues in later phases. Auth, wallets, and derived balances are available now.
-
-## Features (roadmap)
+## Features
 
 - JWT auth with refresh-token rotation (Argon2id passwords)
 - RBAC: Customer, Support, Admin
@@ -97,7 +95,10 @@ YAML under `config/` (`app.dev.yaml`, `app.test.yaml`) with env overrides:
 | [Transfers](docs/transfers.md) | Done |
 | [FX](docs/fx.md) | Done |
 | [Webhooks](docs/webhooks.md) | Done |
-| Refunds, recon, support, statements, rate limits | Upcoming |
+| [Reconciliation & refunds](docs/reconciliation.md) | Done |
+| [Support API](docs/support.md) | Done |
+| [Statements PDF](docs/statements.md) | Done |
+| [Rate limits](docs/rate-limits.md) | Done |
 
 ## Bruno
 

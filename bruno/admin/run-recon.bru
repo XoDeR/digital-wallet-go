@@ -1,0 +1,15 @@
+meta {
+  name: Run Reconciliation
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/admin/reconciliation/runs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}

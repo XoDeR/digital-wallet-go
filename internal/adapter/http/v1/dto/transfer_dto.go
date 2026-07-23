@@ -1,5 +1,7 @@
 package dto
 
+import "encoding/json"
+
 type TransferRequest struct {
 	FromWalletID string `json:"from_wallet_id" binding:"required"`
 	ToWalletID   string `json:"to_wallet_id" binding:"required"`
@@ -31,4 +33,36 @@ type UpsertFxRateRequest struct {
 	FromCCY string  `json:"from_ccy" binding:"required,len=3"`
 	ToCCY   string  `json:"to_ccy" binding:"required,len=3"`
 	Rate    float64 `json:"rate" binding:"required,gt=0"`
+}
+
+type RefundRequest struct {
+	TransactionID string `json:"transaction_id" binding:"required"`
+	Reason        string `json:"reason" binding:"required"`
+}
+
+type ReconRunResponse struct {
+	ID          string          `json:"id"`
+	Status      string          `json:"status"`
+	DebitTotal  int64           `json:"debit_total"`
+	CreditTotal int64           `json:"credit_total"`
+	Imbalance   int64           `json:"imbalance"`
+	Notes       string          `json:"notes,omitempty"`
+	Details     json.RawMessage `json:"details,omitempty"`
+	StartedAt   string          `json:"started_at"`
+	FinishedAt  string          `json:"finished_at"`
+}
+
+type WebhookEventResponse struct {
+	ID          string          `json:"id"`
+	EventID     string          `json:"event_id"`
+	Payload     json.RawMessage `json:"payload"`
+	ProcessedAt string          `json:"processed_at"`
+}
+
+type SuspiciousEventResponse struct {
+	ID        string `json:"id"`
+	ActorKey  string `json:"actor_key"`
+	Action    string `json:"action"`
+	Reason    string `json:"reason"`
+	CreatedAt string `json:"created_at"`
 }

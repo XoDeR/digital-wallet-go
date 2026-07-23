@@ -13,11 +13,12 @@ import (
 )
 
 type AuthHandler struct {
-	auth *usecase.AuthUseCase
+	auth   *usecase.AuthUseCase
+	limits *usecase.RateLimitUseCase
 }
 
-func NewAuthHandler(auth *usecase.AuthUseCase) *AuthHandler {
-	return &AuthHandler{auth: auth}
+func NewAuthHandler(auth *usecase.AuthUseCase, limits *usecase.RateLimitUseCase) *AuthHandler {
+	return &AuthHandler{auth: auth, limits: limits}
 }
 
 func (h *AuthHandler) Register(c *gin.Context) {
@@ -42,6 +43,12 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 	result, err := h.auth.Login(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
+		if h.limits != nil && errors.Is(err, usecase.ErrInvalidCredentials) {
+			if rlErr := h.limits.CheckLogin(c.Request.Context(), req.Email, c.ClientIP()); errors.Is(rlErr, usecase.ErrRateLimited) {
+				response.Error(c, http.StatusTooManyRequests, "rate limited", rlErr)
+				return
+			}
+		}
 		h.mapError(c, err)
 		return
 	}

@@ -1,0 +1,26 @@
+meta {
+  name: Simulate Payment Webhook
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/webhooks/payments
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Signature: replace-with-hmac-of-body
+}
+
+body:json {
+  {
+    "event_id": "evt_bruno_1",
+    "type": "payment.settled",
+    "wallet_id": "{{walletId}}",
+    "amount_minor": 2500,
+    "currency": "USD"
+  }
+}

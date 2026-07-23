@@ -74,17 +74,27 @@ func main() {
 	fxRepo := postgres.NewFxRateRepository(db)
 	idemRepo := postgres.NewIdempotencyRepository(db)
 	webhookRepo := postgres.NewWebhookEventRepository(db)
+	webhookListRepo := postgres.NewWebhookListRepository(db)
+	reconRepo := postgres.NewReconciliationRepository(db)
+	rateRepo := postgres.NewRateLimitRepository(db)
+	suspRepo := postgres.NewSuspiciousEventRepository(db)
+
 	jwtManager := jwtpkg.NewManager(
 		cfg.JWT.Secret,
 		cfg.JWT.AccessTokenDuration,
 		cfg.JWT.RefreshTokenDuration,
 		cfg.JWT.Issuer,
 	)
+
+	limitsUC := usecase.NewRateLimitUseCase(rateRepo, suspRepo)
 	authUC := usecase.NewAuthUseCase(userRepo, refreshRepo, jwtManager, txManager)
 	walletUC := usecase.NewWalletUseCase(walletRepo, accountRepo, ledgerRepo, txManager)
 	transferUC := usecase.NewTransferUseCase(walletRepo, accountRepo, ledgerRepo, fxRepo, txManager)
 	paymentUC := usecase.NewPaymentWebhookUseCase(webhookRepo, walletRepo, accountRepo, ledgerRepo, txManager)
 	fxUC := usecase.NewFxUseCase(fxRepo)
+	adminUC := usecase.NewAdminUseCase(walletRepo, accountRepo, ledgerRepo, reconRepo, txManager)
+	supportUC := usecase.NewSupportUseCase(userRepo, walletRepo, accountRepo, ledgerRepo, reconRepo, suspRepo, webhookListRepo, walletUC)
+	statementUC := usecase.NewStatementUseCase(walletRepo, accountRepo, ledgerRepo)
 
 	if err := bootstrapAdmin(context.Background(), userRepo, cfg); err != nil {
 		logger.Fatal("failed to bootstrap admin", slog.Any("error", err))
@@ -97,14 +107,17 @@ func main() {
 	authMW := middleware.NewAuthMiddleware(jwtManager)
 	idemMW := middleware.NewIdempotencyMiddleware(idemRepo)
 	engine := router.NewEngine(router.Dependencies{
-		Health:    handler.NewHealthHandler(),
-		Auth:      handler.NewAuthHandler(authUC),
-		Wallets:   handler.NewWalletHandler(walletUC),
-		Transfers: handler.NewTransferHandler(transferUC),
-		Webhooks:  handler.NewWebhookHandler(paymentUC, cfg.Webhook.HMACSecret),
-		Fx:        handler.NewFxHandler(fxUC),
-		AuthMW:    authMW,
-		IdemMW:    idemMW,
+		Health:     handler.NewHealthHandler(),
+		Auth:       handler.NewAuthHandler(authUC, limitsUC),
+		Wallets:    handler.NewWalletHandler(walletUC),
+		Transfers:  handler.NewTransferHandler(transferUC, limitsUC),
+		Webhooks:   handler.NewWebhookHandler(paymentUC, cfg.Webhook.HMACSecret, limitsUC),
+		Fx:         handler.NewFxHandler(fxUC),
+		Admin:      handler.NewAdminHandler(adminUC),
+		Support:    handler.NewSupportHandler(supportUC),
+		Statements: handler.NewStatementHandler(statementUC),
+		AuthMW:     authMW,
+		IdemMW:     idemMW,
 	})
 
 	addr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port)

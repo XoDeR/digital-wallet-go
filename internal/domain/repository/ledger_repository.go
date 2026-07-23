@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/XoDeR/digital-wallet-go/internal/domain/entity"
 	"github.com/XoDeR/digital-wallet-go/pkg/uuidv7"
@@ -25,5 +26,7 @@ type LedgerRepository interface {
 	CreateTransaction(ctx context.Context, txn *entity.LedgerTransaction) error
 	GetTransaction(ctx context.Context, id uuidv7.UUID) (*entity.LedgerTransaction, error)
 	ListEntriesForWallet(ctx context.Context, walletID uuidv7.UUID, limit, offset int) ([]entity.LedgerEntry, int, error)
+	ListEntriesForWalletInRange(ctx context.Context, walletID uuidv7.UUID, from, to time.Time) ([]entity.LedgerEntry, error)
 	BalanceForAccount(ctx context.Context, accountID uuidv7.UUID) (int64, error)
+	BalanceForAccountBefore(ctx context.Context, accountID uuidv7.UUID, before time.Time) (int64, error)
 }
